@@ -1,0 +1,4 @@
+rlcard==1.2.0
+numpy==2.3.5
+PyYAML==6.0.4
+matplotlib==3.11.2
