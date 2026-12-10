@@ -45,5 +45,9 @@ def jugar(agente, entorno, n_manos):
 np.random.seed(0)
 rival = RandomAgent(num_actions=4)
 entorno = LeducUnAgente(rival=rival, seed=0)
-print('Aleatorio:', jugar(MiAgenteAleatorio(), entorno, 10000))
-print('Reglas:   ', jugar(MiAgenteReglas(), entorno, 10000))
+print('Agente Aleatorio:', jugar(MiAgenteAleatorio(), entorno, 10000))
+print('Agente Reglas:   ', jugar(MiAgenteReglas(), entorno, 10000))
+
+# El aleatorio tiene −0,11, pues juega sin pensar, y se pierde por mano. Este es el min
+#El agente con reglas tiene +0,83. Con la chuleta se gana casi una ciega por mano. 
+#Ese es el listón que tiene que superar el agente que aprende.
