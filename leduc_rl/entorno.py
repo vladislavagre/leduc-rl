@@ -1,5 +1,7 @@
 import rlcard
 
+#el juego con el rival dentro
+
 #nombres de las acciones en el orden que utiliza RLCard
 #0 = call(igualar), 1 = raise(subir), 2 = fold(retirarse), 3 = check(pasar)
 ACCIONES = ["call", "raise", "fold", "check"]
@@ -50,7 +52,7 @@ class LeducUnAgente: #creamos un ayudante(entre crupier y agente), para hacer ju
             self.manos_sin_decidir = self.manos_sin_decidir + 1
             estado, jugador = self.env.reset()
             estado = self._juega_el_rival(estado, jugador)
-        return codificar_estado(estado["raw_obs"]), list(estado["legal_actions"].keys())
+        return codificar_estado(estado["raw_obs"]), list(estado["legal_actions"].keys()) #estado[legal actions] es un diccionaria {1:none, 2:none}, solo los importa la accion 1,2
         #devuelve al agente 2 cosas, la tupla, y la lista de acciones legales
 
 
@@ -67,4 +69,44 @@ class LeducUnAgente: #creamos un ayudante(entre crupier y agente), para hacer ju
         #si no ha terminado, devolvemos mi nuevo estado, recomopensa 0.0, pues duante la mano no se gana, y False pq no hemos terminado
 
 
+"""
+PREGUNTAS REPASO
 
+1. ¿Por qué el rival está DENTRO del entorno y no es otro agente que aprende?
+  
+    Ejemplo de los penaltis:
+   - Si el portero SIEMPRE se tira a la izquierda (rival fijo), aprendo
+     "tira a la derecha" y esa regla me sirve para siempre.
+   - Si el portero TAMBIÉN aprende, cuando yo empiezo a tirar a la derecha
+     él cambia, y lo que aprendí deja de funcionar. Nunca terminamos de aprender.
+   
+   Con mi agente pasa lo mismo: la tabla Q apunta cuánto vale cada jugada en
+   cada situación. Eso solo sirve si el mundo se comporta SIEMPRE IGUAL, que es
+   la condición de un MDP. Con un rival fijo, el rival es como el azar de las
+   cartas: sigue siempre las mismas reglas y lo aprendido sigue siendo verdad.
+   
+   Si el rival aprendiera, el entorno cambiaría todo el rato y ya no sería un MDP.
+   -> Frase para la exposición: "El rival tiene una estrategia fija y lo trato
+      como parte del entorno. Así el entorno no cambia mientras mi agente aprende
+      y el problema es un MDP de un solo agente."
+
+2. ¿Por qué la recompensa es 0 durante la mano y solo al final es distinta de 0?
+   
+   Las fichas que apuesto durante la mano todavía no las he ganado ni perdido.
+   Se deciden al final, cuando alguien se retira (puede ser ya en la 1ª ronda)
+   o se enseñan las cartas. Por eso la recompensa es 0 en cada paso y en el
+   último es lo que gano o pierdo en total. El agente tiene que aprender que
+   sus decisiones del principio influyen en ese resultado final.
+
+3. ¿Qué pasaría si NO cambiara de asiento en cada mano?
+   
+   El que habla segundo tiene ventaja: ve lo que ha hecho el otro antes de
+   decidir. Si el agente jugara siempre desde el mismo asiento, solo aprendería
+   a jugar desde esa posición. Alternando, aprende desde las dos.
+
+4. ¿Por qué saltamos las manos en las que el rival se retira antes de que yo juegue?
+   
+   Porque yo no he tomado ninguna decisión: no hay ningún par (estado, acción)
+   que aprender. Además, la mano ya ha terminado y no habría acciones legales
+   que devolver al agente.
+"""

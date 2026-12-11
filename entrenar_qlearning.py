@@ -4,7 +4,7 @@ Día 2: entrenar Q-learning contra un rival aleatorio y compararlo con los basel
 import numpy as np
 from rlcard.agents import RandomAgent
 from leduc_rl.entorno_claude import LeducUnAgente
-from leduc_rl.agentes_base import AgenteAleatorio, AgenteReglas
+from leduc_rl.agentes_base_claude import AgenteAleatorio, AgenteReglas
 from leduc_rl.qlearning import QLearning
 from leduc_rl.evaluacion import evaluar
 
