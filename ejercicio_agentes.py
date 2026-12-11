@@ -1,6 +1,6 @@
 import numpy as np
 from rlcard.agents import RandomAgent
-from leduc_rl.entorno import LeducUnAgente
+from leduc_rl.entorno_claude import LeducUnAgente
 
 #ponemos nombre a los numeros de las acciones
 CALL, RAISE, FOLD, CHECK = 0, 1, 2, 3

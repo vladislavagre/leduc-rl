@@ -5,7 +5,7 @@ y muestra la recompensa media.
 """
 import numpy as np
 from rlcard.agents import RandomAgent
-from leduc_rl.entorno import LeducUnAgente
+from leduc_rl.entorno_claude import LeducUnAgente
 from leduc_rl.agentes_base import AgenteAleatorio, AgenteReglas
 
 

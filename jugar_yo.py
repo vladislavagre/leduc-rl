@@ -26,3 +26,8 @@ while True:
     #is_training=False: no estamos entrenando, solo jugando
     #get_perfect_info() le pide al juego toda la info, incluida la carta oculta del rival
     #SQ mio y HK rival, primera letra es palo y la segunda valor
+
+
+
+
+
