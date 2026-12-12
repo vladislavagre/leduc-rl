@@ -53,3 +53,5 @@ env = rlcard.make('leduc-holdem', config={'seed': 0})
 - `print(x)` → ver qué vale algo.
 - `print(type(x))` → ver de qué tipo es (`int` número, `str` texto, `dict` diccionario, `list` lista).
 - `print(x.keys())` → ver qué claves tiene un diccionario.
+
+

@@ -1,75 +1,134 @@
-"""
-Q-learning tabular para Leduc Hold'em.
-
-Basado en qlearning.py de la práctica del Taxi, con tres cambios:
-  1. La tabla Q es un DICCIONARIO {estado: array de 4 valores} y no una matriz,
-     porque nuestros estados son tuplas como ('K', None, 2, 4), no números 0..n.
-  2. Solo se eligen acciones LEGALES (en póker no siempre puedes pasar o subir).
-  3. Corregidos los dos fallos de la práctica:
-       - el paréntesis de la ecuación de Bellman,
-       - la transición final (la única con recompensa) SÍ se aprende.
-"""
 from collections import defaultdict
 import numpy as np
-from leduc_rl.epsilon_greedy import EpsilonGreedyGeom
-
+from leduc_rl.epsilon_greedy import EpsilonGreedy
 
 class QLearning:
-    def __init__(self, entorno, params=None, seed=None):
-        params = params or {}
-        self.env = entorno
-        self.n_acciones = entorno.n_acciones
-        self.alpha = params.get('alpha', 0.1)
-        self.gamma = params.get('gamma', 1.0)
-        self.epsilon_max = params.get('epsilon_max', 1.0)
-        self.epsilon_min = params.get('epsilon_min', 0.01)
-        self.percentage_target = params.get('percentage_target', 0.5)
-        self.rng = np.random.default_rng(seed)
-        # defaultdict: si un estado no se ha visto nunca, se crea con Q = 0
-        self.q_table = defaultdict(lambda: np.zeros(self.n_acciones))
 
-    # ---------- elegir acción ----------
+    #__init__ guarda los hiperparámetros(gamma...) y crea la libreta(tabla Q)
+    #defaultdict() es un diccionario inteligente, si le pido un estado q nunca ha visto, 
+    #en vez de dar error, lo crea solo con [0,0,0,0], asi no creo a mano todas las situaciones posibles
+
+    def __init__(self, entorno, alpha=0.1, gamma=1.0, epsilon_max=1.0,
+                 epsilon_min=0.01, porcentaje=0.5):
+        self.env = entorno
+        self.alpha = alpha #cuento corrijo. Se utiliza al final
+        self.gamma = gamma # cuanto me importa el futuro. Se utiliza SOLO en objetivo(multiplicando al maxQ de sig_estado)
+        self.epsilon_max = epsilon_max
+        self.epsilon_min = epsilon_min
+        self.porcentaje = porcentaje
+        #libreta, Estado:[Q igualar, Q subir, Q retirarse, Q pasar]
+        self.q_table = defaultdict(lambda: np.zeros(entorno.num_acciones))
+
+    #mejor_accion mira la fila del estado y elige la accion con el Q mas alto, entre los legales
+    #si hay empate, elige una de las empatadas al azar
+    #devuelve una acción
+
     def mejor_accion(self, estado, legales):
-        """argmax de Q pero solo entre acciones legales (empates al azar)."""
-        q = self.q_table[estado][legales]
-        mejores = np.flatnonzero(q == q.max())
-        return legales[self.rng.choice(mejores)]
+        q = self.q_table[estado][legales] #los Q solo de acciones legales
+        mejores = np.flatnonzero(q == q.max()) #POSICIONES que empatan en el maximo
+        posicion = np.random.choice(mejores) #una posicion al azar entre las empzatadas
+        return legales[posicion] #traducimos la posicion a accion
+
+    #devuelve una acción, la usa jugar() para evaluar
+    #siempre la mejor, nunca explora(epsilon = 0)
 
     def actuar(self, estado, legales):
-        """Política voraz (epsilon = 0). Es la que se usa en evaluación."""
+        #modo voraz(epsilon=0)
         return self.mejor_accion(estado, legales)
 
-    # ---------- aprender ----------
-    def update_q_table(self, estado, accion, recompensa, sig_estado, sig_legales, terminado):
-        """
-        Ecuación de Q-learning:
-            Q(s,a) <- Q(s,a) + alpha * [ r + gamma * max_a' Q(s',a') - Q(s,a) ]
-        Si el episodio ha terminado no hay s', así que el objetivo es solo r.
-        """
-        if terminado:
-            objetivo = recompensa
-        else:
-            objetivo = recompensa + self.gamma * np.max(self.q_table[sig_estado][sig_legales])
-        error_td = objetivo - self.q_table[estado][accion]
-        self.q_table[estado][accion] += self.alpha * error_td
+    #no devuelve nada, solo actualiza la libreta
+    #estado: donde estaba ANTES de actuar
+    #sig_estado y sig_legales: donde estoy y que puedo hacer AHORA
+    #terminado: booleano
 
-    def train(self, total_episodes):
-        """Entrena y devuelve la recompensa de cada episodio (curva de aprendizaje)."""
-        eg = EpsilonGreedyGeom(self.epsilon_max, self.epsilon_min, total_episodes,
-                               self.percentage_target, rng=self.rng)
-        recompensas = np.zeros(total_episodes)
-        for episodio in range(total_episodes):
+    def actualizar(self, estado, accion, recompensa, sig_estado, sig_legales, terminado):
+        if terminado: 
+            objetivo = recompensa
+        else: 
+            #eq objetivo = recomenpensa + gamma*(mejor Q de estado siguiente)
+            objetivo = recompensa + self.gamma * np.max(self.q_table[sig_estado][sig_legales])
+                                                        #la fila del estado siguiente, solo las casillas de sus acciones legales
+        #eq error = objetivo - Q(estado(s1), accion(subir))
+        error = objetivo - self.q_table[estado][accion] #cuanto me he equivocado
+        #eq Q_nuevo = Q_viejo + alpha*error
+        self.q_table[estado][accion] = self.q_table[estado][accion] + self.alpha * error
+
+    #devuelve la lista de recompensas, una por mano
+    #es el bucle de aprendizaje
+    """
+    Mini resumen:
+    crear el epsilon-greedy
+    para cada mano:
+        empezar la mano (reset)
+        mientras no termine:
+            si toca explorar: acción legal al azar
+            si no: la mejor según la libreta
+            aplicar la acción(step): me da sig_estado, recompensa, terminado, sig_legales
+            APRENDER(actualizar) con lo que acaba de pasar
+            avanzar: lo siguiente pasa a ser lo actual
+        apuntar lo que gané en esta mano
+        bajar epsilon un poco
+    devolver la lista de lo ganado
+    """
+    def entrenar(self, num_episodios):
+        eg = EpsilonGreedy(self.epsilon_max, self.epsilon_min, num_episodios, self.porcentaje)
+        recompensas = []
+        for episodio in range(num_episodios):
             estado, legales = self.env.reset()
             terminado = False
             while not terminado:
                 if eg.explorar():
-                    accion = int(self.rng.choice(legales))       # explorar
+                    accion = np.random.choice(legales)
                 else:
-                    accion = self.mejor_accion(estado, legales)  # explotar
+                    accion = self.actuar(estado,legales)
+                #damos el paso
                 sig_estado, recompensa, terminado, sig_legales = self.env.step(accion)
-                # ¡OJO! Actualizamos ANTES de comprobar si ha terminado
-                self.update_q_table(estado, accion, recompensa, sig_estado, sig_legales, terminado)
+                #y actualizamos
+                self.actualizar(estado, accion, recompensa, sig_estado, sig_legales, terminado)
+
                 estado, legales = sig_estado, sig_legales
-            recompensas[episodio] = recompensa
-            eg.step()
+            recompensas.append(recompensa)
+            eg.step() #al acabar la mano, epsilon baja un poco
         return recompensas
+
+"""
+PREGUNTAS QLEARNING.PY
+
+1. Si la mano NO ha terminado la recompensa es 0. Entonces, ¿por qué cambia Q?
+   pq el objetivo no es solo la recompensa, es:
+       objetivo = recompensa + gamma * max Q(estado SIGUIENTE)
+   aunque la recompensa sea 0, el estado al q llego ya vale algo en la libreta
+   (lo ha aprendido en otras manos). asi lo q se gana al final de la mano
+   "viaja hacia atras" hasta las primeras decisiones.
+   ejemplo: tengo K, subo (recompensa 0) y llego a ('K','Q',4,4). si en otras manos
+   aprendio q desde ahi suele ganar +2, entonces subir con K tambien empieza a valer algo.
+   no basta con decir "pq luego puedo ganar o perder", hay q decir el
+   mecanismo: el max Q del estado siguiente.
+
+2. ¿Por qué actualizar() va ANTES de comprobar si ha terminado? ¿Y si pongo un break antes?
+   estado y legales         = donde estaba ANTES de actuar
+   sig_estado y sig_legales = donde estoy AHORA, despues de actuar
+   si pongo break antes de actualizar, no aprende del ultimo paso. y en leduc la
+   recompensa SOLO llega en el ultimo paso, el agente nunca ve una recompensa
+   distinta de 0 y no aprende NADA.
+
+3. ¿Por qué el max Q es solo sobre las acciones LEGALES del estado siguiente?
+   pq desde ese estado el agente solo va a poder hacer esas. si contara una
+   ilegal, estaria contando con un valor q nunca va a poder conseguir.
+   las legales dependen de COMO VAN LAS APUESTAS, no de las cartas:
+     - si el rival ha subido -> no puedo pasar (tengo q igualar, subir o retirarme)
+     - si ya se ha subido 2 veces en la ronda -> no puedo subir mas
+   OJO: mi ejemplo de "si tengo J y se q el otro tiene K no puedo subir" estaba mal:
+   las cartas no cambian lo q es legal, y ademas el agente NO ve la carta del rival.
+
+4. ¿Qué diferencia hay entre como elige la accion entrenar() y actuar()? ¿Por qué evaluo con actuar()?
+   - entrenar() MEZCLA: con prob epsilon explora (accion legal al azar) y si no
+     explota (la mejor, llamando a actuar)
+   - actuar() SIEMPRE elige la mejor de la libreta (epsilon = 0, modo voraz)
+   evaluo con actuar pq quiero medir lo q el agente HA APRENDIDO. si siguiera
+   explorando, parte de sus jugadas serian al azar y el resultado saldria peor de
+   lo q realmente sabe. la guia lo pide asi: evaluacion voraz y separada del entrenamiento.
+   -actuar() NO actualiza la libreta, solo la LEE. la q la modifica es actualizar().
+"""
+
+            

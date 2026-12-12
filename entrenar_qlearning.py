@@ -1,30 +1,34 @@
-"""
-Día 2: entrenar Q-learning contra un rival aleatorio y compararlo con los baselines.
-"""
 import numpy as np
 from rlcard.agents import RandomAgent
-from leduc_rl.entorno_claude import LeducUnAgente
-from leduc_rl.agentes_base_claude import AgenteAleatorio, AgenteReglas
+from leduc_rl.entorno import LeducUnAgente
 from leduc_rl.qlearning import QLearning
-from leduc_rl.evaluacion import evaluar
+from leduc_rl.evaluacion import jugar
 
-SEMILLA = 0
-EPISODIOS_TRAIN = 50000
-MANOS_TEST = 10000
+np.random.seed(0) #Lo usan el rival aleatorio, la exploración del agente y los desempates
+rival = RandomAgent(num_actions=4) #Crea el rival que elige al azar entre las 4 acciones
 
-if __name__ == '__main__':
-    np.random.seed(SEMILLA)  # el RandomAgent de RLCard usa np.random global
-    rival = RandomAgent(num_actions=4)
+#entrenamos, 50.000 manos contra el rival aleatorio
+#Crea tu ayudante (el entorno) con ese rival
+entorno_train = LeducUnAgente(rival=rival, seed=0)
 
-    # 1) Entrenar
-    entorno_train = LeducUnAgente(rival=rival, seed=SEMILLA)
-    agente = QLearning(entorno_train, params={'alpha': 0.1, 'gamma': 1.0}, seed=SEMILLA)
-    curva = agente.train(EPISODIOS_TRAIN)
-    print(f'Estados visitados: {len(agente.q_table)}')
-    print(f'Recompensa media últimos 5000 episodios de entrenamiento: {curva[-5000:].mean():+.3f}')
+#crea mi agente con la libreta vacia
+#le digo el entorno en que va a jugar, aplha=0,1, corrige un 10% del error cada vez
+#gamma=1, no descuenta el futuro
+#epsilon ya viene por defecto en el init
+agente = QLearning(entorno_train, alpha=0.1, gamma=1.0)
+recompensas = agente.entrenar(50000)
+print('Estados que ha visto:', len(agente.q_table)) #cuenta cuántas filas tiene la libreta, es decir, cuántas situaciones distintas ha visto
+print('Media últimas 5000 manos de entrenamiento:', np.mean(recompensas[-5000:]))#coge las últimas 5.000 de la lista. Los números negativos cuentan desde el final
 
-    # 2) Evaluar en modo voraz con OTRA semilla (manos que no ha visto)
-    for nombre, a in [('Aleatorio', AgenteAleatorio(SEMILLA)), ('Reglas', AgenteReglas()), ('Q-learning', agente)]:
-        entorno_test = LeducUnAgente(rival=rival, seed=SEMILLA + 1000)
-        r = evaluar(a, entorno_test, MANOS_TEST)
-        print(f'{nombre:10s}: {r.mean():+.3f} ± {r.std():.3f} ciegas por mano')
+#evaluamos, en manos NUEVAS (otra semilla) y sin explorar
+"""
+Un entorno nuevo, con otra semilla de cartas (1000).
+Así son manos que nunca ha visto: es como estudiar con unos ejercicios y hacer el examen con otros.
+Si solo hubiera memorizado, aquí fallaría.
+
+Tu función jugar pone al agente a jugar 10.000 manos usando actuar, es decir, siempre la mejor acción,
+sin explorar, y devuelve la media de lo ganado. En este paso no aprende nada:
+la libreta no cambia, porque jugar nunca llama a actualizar
+"""
+entorno_test = LeducUnAgente(rival=rival, seed=1000)
+print('Q-learning en test (voraz):', jugar(agente, entorno_test, 10000))
