@@ -63,6 +63,15 @@ Toda la configuración (semillas, número de manos, valores del barrido, rivales
 
 Cada experimento se repite con las semillas 0 a 4, que fijan NumPy y el entorno de RLCard. La evaluación usa otra semilla (10000 + semilla) para no evaluar con las mismas cartas del entrenamiento.
 
+## Ejercicios de aprendizaje
+
+Scripts que hice mientras aprendía RLCard y cada pieza del proyecto:
+
+    python explorar_rlcard.py      # una mano paso a paso, para ver qué devuelve RLCard
+    python ejercicio_estado.py     # primera versión de codificar_estado
+    python ejercicio_agentes.py    # primeros agentes aleatorio y de reglas
+    python probar_epsilon.py       # comprobar que epsilon baja como debe
+
 ## Uso de IA
 
 Se ha usado el asistente Claude (Anthropic) como apoyo. El detalle está en la memoria, apartado 8.
