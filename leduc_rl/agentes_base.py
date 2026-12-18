@@ -32,20 +32,3 @@ class AgenteReglas:
                 return accion #el bucle va probando preferencias en orden
         return legales[0] #por si ninguna era legal
     #por si acaso, por si el bucle ha probado todas las preferencias y ninguna era regal. Por seguridad, aunque en la práctica nunca llega a usarse
-
-"""
-PREGUNTAS REPASO
-
-1.¿Para qué sirve un baseline, si no aprende nada?
-
-Un baseline es un agente sencillo que no aprende y sirve de listón para comparar.
-El aleatorio (−0,11) es el mínimo y si mi agente no le gana, no ha aprendido nada.
-El de reglas (+0,83) es lo que se consigue con sentido común sin aprender.
-Si mi Q-learning supera a los dos, demuestro que aprender sirve de algo.
-
-2.¿Por qué el agente aleatorio elige entre legales y no entre las 4 acciones?
-
-Si el agente eligiera una acción no legal(por ejemplo pasar cuando el rival ha subido), el juego daría error.
-Por eso solo puede elegir entre las legales
-
-"""

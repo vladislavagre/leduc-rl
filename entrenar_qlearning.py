@@ -23,12 +23,12 @@ print('Media últimas 5000 manos de entrenamiento:', np.mean(recompensas[-5000:]
 #evaluamos, en manos NUEVAS (otra semilla) y sin explorar
 """
 Un entorno nuevo, con otra semilla de cartas (1000).
-Así son manos que nunca ha visto: es como estudiar con unos ejercicios y hacer el examen con otros.
-Si solo hubiera memorizado, aquí fallaría.
+Así son manos que nunca ha visto.
 
-Tu función jugar pone al agente a jugar 10.000 manos usando actuar, es decir, siempre la mejor acción,
-sin explorar, y devuelve la media de lo ganado. En este paso no aprende nada:
+La función jugar pone al agente a jugar 10.000 manos usando actuar, es decir, siempre la mejor acción,
+sin explorar, y devuelve la media de lo ganado. En este paso no aprende nada,
 la libreta no cambia, porque jugar nunca llama a actualizar
 """
 entorno_test = LeducUnAgente(rival=rival, seed=1000)
 print('Q-learning en test (voraz):', jugar(agente, entorno_test, 10000))
+

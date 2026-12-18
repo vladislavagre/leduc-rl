@@ -1,0 +1,26 @@
+#Configuración de todos los experimentos
+
+semillas: [0, 1, 2, 3, 4] #cada experimento se repite con 5 semillas
+episodios: 50000 #manos de entrenamiento por ejecución
+manos_test: 10000   #manos de evaluación voraz (epsilon = 0)
+bloque_curva: 1000     #la curva de aprendizaje guarda la media cada 1000 manos
+
+#Hiperparámetros por defecto (los que usamos si no estamos barriendo)
+gamma: 1.0
+alpha: 0.1
+epsilon_max: 1.0
+epsilon_min: 0.01
+porcentaje: 0.5 #epsilon llega al mínimo a mitad del entrenamiento
+
+cfr_iteraciones: 2000#cuánto se entrena el rival CFR (solo la primera vez)
+
+#Experimento 1: comparar métodos contra los 3 rivales
+metodos: [qlearning, montecarlo, doubleq]
+rivales: [aleatorio, agresivo, cfr]
+
+#Experimentos 2 y 3: barridos de hiperparámetros (Q-learning contra el rival aleatorio)
+barrido:
+  metodo: qlearning
+  rival: aleatorio
+  alpha: [0.01, 0.05, 0.1, 0.3, 0.5, 0.9]
+  epsilon_min: [0.0, 0.01, 0.05, 0.1, 0.2, 0.4]
